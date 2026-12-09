@@ -86,6 +86,7 @@ input[type=checkbox]{width:auto}
   <button id="bExport">⬇ Xuất dữ liệu</button>
   <button id="bImport">⬆ Nhập dữ liệu</button>
   <button id="bPrint">🖨 In</button>
+  <button id="syncBtn" title="Đồng bộ giữa các thiết bị">☁ Chưa bật</button>
   <input type="file" id="file" accept=".json" hidden>
 </header>
 
@@ -119,7 +120,7 @@ input[type=checkbox]{width:auto}
       <div class="wrap" id="cmpGrid"></div>
     </div>
   </div>
-  <p class="muted noprint" style="font-size:12px">💡 Bấm vào ô trống để thêm môn nhanh, bấm vào môn để sửa/xóa. Dữ liệu tự lưu trong trình duyệt; dùng “Xuất dữ liệu” để sao lưu hoặc gửi cho người khác.</p>
+  <p class="muted noprint" style="font-size:12px">💡 Bấm vào ô trống để thêm môn nhanh, bấm vào môn để sửa/xóa. Dữ liệu tự lưu trong trình duyệt; bật “☁ Đồng bộ” để dùng chung trên nhiều thiết bị, hoặc dùng “Xuất dữ liệu” để sao lưu.</p>
 </main>
 
 <!-- Modal môn học -->
@@ -159,8 +160,26 @@ input[type=checkbox]{width:auto}
   </div>
 </div></div>
 
+<!-- Modal đồng bộ -->
+<div class="modal" id="mSync"><div class="box" style="max-width:460px">
+  <h2>☁ Đồng bộ giữa các thiết bị</h2>
+  <div id="sOff" class="hint" style="display:none;color:#b91c1c;margin-bottom:8px">Chưa cấu hình Firebase trong file index.html nên chưa thể đồng bộ.</div>
+  <label class="muted" style="font-size:12px">Mã đồng bộ (tối thiểu 8 ký tự, hãy đặt khó đoán)</label>
+  <input id="sCode" placeholder="VD: tkb-an-2027-x7k2" autocomplete="off">
+  <p class="hint">Nhập cùng một mã trên mọi thiết bị (laptop, điện thoại…) thì dữ liệu sẽ tự đồng bộ. Ai biết mã này đều xem và sửa được, nên đừng chia sẻ công khai.</p>
+  <div id="sInfo" class="hint"></div>
+  <div class="acts">
+    <button class="danger l" id="sStop">Tắt đồng bộ</button>
+    <button class="light" id="sRand">Tạo mã ngẫu nhiên</button>
+    <button class="light" id="sLink">Sao chép link</button>
+    <button id="sGo">Bật đồng bộ</button>
+  </div>
+  <div class="acts" style="margin-top:6px"><button class="light" data-close>Đóng</button></div>
+</div></div>
+
 <script>
 const KEY='tkb_data_v1';
+let cloudPush=null;
 const DAYS=[2,3,4,5,6,7,8];
 const DAYNAME=d=>d===8?'Chủ nhật':'Thứ '+d;
 const PERIODS=10;
@@ -215,7 +234,14 @@ function load(){
   try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.people)&&d.people.length)return d;}}catch(e){}
   return seed();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function save(){db.updatedAt=Date.now();saveLocal();if(cloudPush)cloudPush()}
+function applyRemote(obj){
+  db={people:obj.people,updatedAt:obj.updatedAt};
+  if(!person(curId))curId=db.people[0].id;
+  cmpSel=new Set(db.people.map(p=>p.id));
+  saveLocal();render();
+}
 
 /* ---------- Tiện ích ngày ---------- */
 function mondayOf(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -488,8 +514,95 @@ $('file').onchange=e=>{
 };
 
 fillSelects();
-save();
+saveLocal();
 render();
+</script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* ===== DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO ĐÂY ===== */
+const FIREBASE_CONFIG={
+  apiKey:"PASTE_API_KEY",
+  authDomain:"PASTE_AUTH_DOMAIN",
+  projectId:"PASTE_PROJECT_ID",
+  storageBucket:"PASTE_STORAGE_BUCKET",
+  messagingSenderId:"PASTE_SENDER_ID",
+  appId:"PASTE_APP_ID"
+};
+/* ================================================= */
+
+const CODEKEY='tkb_sync_code';
+const configured=!String(FIREBASE_CONFIG.apiKey).startsWith('PASTE');
+let fdb=null,unsub=null,timer=null;
+let code='';
+try{code=localStorage.getItem(CODEKEY)||''}catch(e){}
+const q=new URLSearchParams(location.search).get('code');
+if(q&&q.length>=8){code=q;try{localStorage.setItem(CODEKEY,code)}catch(e){}history.replaceState(null,'',location.pathname)}
+
+const setStatus=t=>{$('syncBtn').textContent='☁ '+t};
+
+function connect(){
+  if(unsub){unsub();unsub=null}
+  clearTimeout(timer);cloudPush=null;
+  if(!configured){setStatus('Chưa cấu hình');return}
+  if(!code){setStatus('Chưa bật');return}
+  try{
+    if(!fdb)fdb=getFirestore(initializeApp(FIREBASE_CONFIG));
+    const ref=doc(fdb,'boards',code);
+    cloudPush=()=>{
+      setStatus('Đang lưu…');
+      clearTimeout(timer);
+      timer=setTimeout(()=>{
+        setDoc(ref,{json:JSON.stringify(db),updatedAt:db.updatedAt||Date.now()})
+          .then(()=>setStatus('Đã đồng bộ'))
+          .catch(()=>setStatus('Lỗi đồng bộ'));
+      },600);
+    };
+    setStatus('Đang kết nối…');
+    unsub=onSnapshot(ref,snap=>{
+      if(snap.metadata.hasPendingWrites)return;
+      if(!snap.exists()){cloudPush();return}
+      const d=snap.data(),rt=d.updatedAt||0,lt=db.updatedAt||0;
+      if(rt>lt){
+        try{applyRemote({...JSON.parse(d.json),updatedAt:rt});setStatus('Đã đồng bộ')}catch(e){setStatus('Dữ liệu lỗi')}
+      }else if(rt<lt){cloudPush()}
+      else setStatus('Đã đồng bộ');
+    },()=>setStatus('Lỗi kết nối'));
+  }catch(e){setStatus('Lỗi cấu hình')}
+}
+
+function openSync(){
+  $('sOff').style.display=configured?'none':'block';
+  $('sCode').value=code;
+  $('sInfo').textContent=code?'Đang dùng mã này trên thiết bị hiện tại.':'';
+  $('mSync').classList.add('open');
+}
+$('syncBtn').onclick=openSync;
+$('sGo').onclick=()=>{
+  const c=$('sCode').value.trim();
+  if(c.length<8){alert('Mã đồng bộ cần tối thiểu 8 ký tự.');return}
+  if(/[\/\s]/.test(c)){alert('Mã không được chứa dấu cách hoặc dấu “/”.');return}
+  code=c;try{localStorage.setItem(CODEKEY,code)}catch(e){}
+  connect();closeModals();
+};
+$('sStop').onclick=()=>{
+  code='';try{localStorage.removeItem(CODEKEY)}catch(e){}
+  connect();closeModals();
+};
+$('sRand').onclick=()=>{
+  const a=new Uint8Array(8);crypto.getRandomValues(a);
+  $('sCode').value='tkb-'+[...a].map(x=>(x%36).toString(36)).join('');
+};
+$('sLink').onclick=async()=>{
+  const c=$('sCode').value.trim();
+  if(c.length<8){alert('Hãy nhập hoặc tạo mã trước.');return}
+  const url=location.origin+location.pathname+'?code='+encodeURIComponent(c);
+  try{await navigator.clipboard.writeText(url);$('sInfo').textContent='Đã sao chép link. Mở link này trên thiết bị khác để tự bật đồng bộ.'}
+  catch(e){prompt('Sao chép link này:',url)}
+};
+connect();
 </script>
 </body>
 </html>
