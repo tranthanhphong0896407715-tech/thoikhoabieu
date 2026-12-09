@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quản lý thời khóa biểu</title>
+<title>ThoiKhoaBieuConnect</title>
 <style>
 :root{
   --primary:#14527f; --primary-d:#0e3e60; --bg:#f3f5f8; --line:#d9dee6;
@@ -48,8 +48,8 @@ input[type=checkbox]{width:auto}
 .blk:hover{box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:5}
 .blk b.n{display:block;font-size:13px}
 .blk.conflict{border-color:var(--bad);border-style:dashed}
-.blk .cf{color:var(--bad);font-weight:700}
-.blk .tm{color:#374151}
+.blk .cf{color:var(--bad);font-weight:700;background:rgba(255,255,255,.85);border-radius:3px;padding:0 4px;display:inline-block}
+.blk .tm{opacity:.85}
 .cmp{display:grid;grid-template-columns:96px repeat(7,minmax(110px,1fr));border:1px solid var(--line);background:#fff}
 .cmp .c{min-height:58px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;font-size:12px}
 .cmp .plc{background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600}
@@ -75,6 +75,18 @@ input[type=checkbox]{width:auto}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .trow{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
 .trow span{font-weight:600}
+.tt .h.dayh{cursor:pointer}
+.tt .h.dayh:hover{filter:brightness(1.15)}
+.tt .h.hasex small.exb{display:inline-block;background:#fde047;color:#713f12;border-radius:10px;padding:1px 8px;margin-top:3px;font-weight:700;opacity:1}
+.blk .exm{display:inline-block;background:#fde047;color:#713f12;border-radius:3px;padding:0 5px;font-weight:700;margin-top:2px}
+.exi{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0;background:#fff}
+.exi.click{cursor:pointer}
+.exi.click:hover{background:#f5f9fd}
+.exa{display:flex;gap:6px;flex-shrink:0}
+.exday{margin-bottom:14px}
+.exh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.exbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.exbar select{width:auto}
 @media(max-width:700px){.fg{grid-template-columns:1fr}}
 @media print{
   header,.noprint,.tabs,.toolbar{display:none!important}
@@ -87,7 +99,7 @@ input[type=checkbox]{width:auto}
 </head>
 <body>
 <header>
-  <h1>📅 Quản lý thời khóa biểu</h1>
+  <h1>📅 ThoiKhoaBieuConnect</h1>
   <button id="bAddPerson">➕ Thêm người</button>
   <button id="bExport">⬇ Xuất dữ liệu</button>
   <button id="bImport">⬆ Nhập dữ liệu</button>
@@ -110,6 +122,7 @@ input[type=checkbox]{width:auto}
       <button class="light" id="today">Hôm nay</button>
       <input type="date" id="jump" style="width:auto" title="Chọn ngày để nhảy tới tuần đó">
       <div class="sp"></div>
+      <button class="light" id="bExams">📝 Lịch kiểm tra</button>
       <button class="light" id="bMode">👥 So sánh / tìm tiết trống chung</button>
       <button id="bAddClass">➕ Thêm môn học</button>
     </div>
@@ -118,6 +131,20 @@ input[type=checkbox]{width:auto}
   <div class="card">
     <div class="printtitle" id="printTitle"></div>
     <div id="single" class="wrap"></div>
+    <div id="examView" style="display:none">
+      <div class="exbar noprint">
+        <b>📝 Lịch kiểm tra</b>
+        <select id="exType"></select>
+        <select id="exWhen">
+          <option value="upcoming">Sắp tới (từ hôm nay)</option>
+          <option value="past">Đã qua</option>
+          <option value="all">Tất cả</option>
+        </select>
+        <button id="exAdd">➕ Thêm lịch kiểm tra</button>
+        <span class="muted" id="exCount"></span>
+      </div>
+      <div id="exList"></div>
+    </div>
     <div id="compare" style="display:none">
       <div class="noprint" style="margin-bottom:10px">
         <b>Chọn những người cần so sánh (cùng trường đang chọn):</b>
@@ -145,7 +172,8 @@ input[type=checkbox]{width:auto}
     <div><label>Đến tiết</label><select id="fEnd"></select></div>
     <div><label>Bắt đầu từ ngày (tùy chọn)</label><input type="date" id="fFrom"></div>
     <div><label>Kết thúc ngày (tùy chọn)</label><input type="date" id="fTo"></div>
-    <div class="full"><label>Màu</label><div class="sw" id="fColors"></div></div>
+    <div class="full"><label>Màu (chọn sẵn hoặc tự chọn)</label><div class="sw" id="fColors"></div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:8px"><input type="color" id="fColorCustom" style="width:48px;height:32px;padding:2px"><span class="hint" style="margin:0">Chọn màu tùy ý</span></div></div>
   </div>
   <p class="hint">Để trống ngày bắt đầu/kết thúc nếu môn học lặp lại hằng tuần. Nếu chỉ học một số tuần (hoặc một buổi thi), hãy nhập khoảng ngày.</p>
   <div class="acts">
@@ -185,6 +213,22 @@ input[type=checkbox]{width:auto}
   </div>
 </div></div>
 
+<!-- Modal kiểm tra -->
+<div class="modal" id="mExam"><div class="box">
+  <h2>📝 Lịch kiểm tra</h2>
+  <div class="fg">
+    <div><label>Ngày *</label><input type="date" id="xDate"></div>
+    <div><label>Loại kiểm tra</label><select id="xType"></select></div>
+    <div><label>Môn học</label><input id="xSubject" list="xSubjects" placeholder="VD: Triết học Mác - Lênin"><datalist id="xSubjects"></datalist></div>
+    <div><label>Giờ / tiết (tùy chọn)</label><input id="xAt" placeholder="VD: Tiết 3 hoặc 08:00"></div>
+    <div class="full"><label>Nội dung / chủ đề kiểm tra</label><textarea id="xTopic" rows="3" placeholder="VD: Chương 1–3, ngữ pháp thì hiện tại, bài tập 5…"></textarea></div>
+  </div>
+  <div class="acts"><button class="light l" id="xClear">Làm mới form</button><button id="xSave">Lưu lịch kiểm tra</button></div>
+  <h3 style="font-size:14px;margin:16px 0 4px">Các bài kiểm tra trong ngày <span id="xDay" class="muted"></span></h3>
+  <div id="xList"></div>
+  <div class="acts"><button class="light" data-close>Đóng</button></div>
+</div></div>
+
 <!-- Modal đồng bộ -->
 <div class="modal" id="mSync"><div class="box" style="max-width:460px">
   <h2>☁ Đồng bộ giữa các thiết bị</h2>
@@ -207,7 +251,14 @@ const KEY='tkb_data_v1';
 let cloudPush=null;
 const DAYS=[2,3,4,5,6,7,8];
 const DAYNAME=d=>d===8?'Chủ nhật':'Thứ '+d;
-const COLORS=['#cfe0fb','#d5f2dc','#fde7c3','#f9d3dd','#e3d6f7','#cdeef0','#fbf0b8','#e2e5ea'];
+const COLORS=['#cfe0fb','#d5f2dc','#fde7c3','#f9d3dd','#e3d6f7','#cdeef0','#fbf0b8','#e2e5ea',
+  '#ffd6d6','#ffe0cc','#fff3bf','#e6f5c9','#c9f2e3','#c7e9fb','#d0d7ff','#e9d3ff',
+  '#ef9a9a','#ffcc80','#a5d6a7','#80cbc4','#90caf9','#ce93d8','#f48fb1','#bcaaa4'];
+function textOn(hex){
+  const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return '#1f2937';
+  const n=parseInt(m[1],16),r=n>>16,g=(n>>8)&255,b=n&255;
+  return (0.299*r+0.587*g+0.114*b)<140?'#ffffff':'#1f2937';
+}
 
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -281,6 +332,7 @@ function normalize(d){
   d.people.forEach(p=>{
     if(!d.schools.some(s=>s.id===p.schoolId))p.schoolId=d.schools[0].id;
     if(!Array.isArray(p.classes))p.classes=[];
+    if(!Array.isArray(p.exams))p.exams=[];
   });
   return d;
 }
@@ -411,7 +463,8 @@ function renderSingle(){
   let html='<div class="tt"><div class="h">Tiết</div>';
   DAYS.forEach((d,i)=>{
     const dt=addDays(weekStart,i);
-    html+=`<div class="h ${iso(dt)===todayIso?'today':''}">${DAYNAME(d)}<small>${dmy(dt)}</small></div>`;
+    const dIso=iso(dt),exs=examsOnDate(p,dIso);
+    html+=`<div class="h dayh ${dIso===todayIso?'today':''} ${exs.length?'hasex':''}" data-date="${dIso}" title="Bấm để xem / thêm lịch kiểm tra ngày này">${DAYNAME(d)}<small>${dmy(dt)}</small>${exs.length?`<small class="exb">📝 ${exs.length} kiểm tra</small>`:''}</div>`;
   });
   html+='<div>';
   for(let i=1;i<=n;i++)html+=`<div class="pl">${periodLabel(i)}</div>`;
@@ -423,12 +476,14 @@ function renderSingle(){
     laid.forEach(({c,lane,n:ln})=>{
       const end=Math.min(c.end,n);
       const conflict=list.some(o=>o!==c&&overlap(o,c));
+      const bex=examsOnDate(p,iso(addDays(weekStart,DAYS.indexOf(d)))).filter(x=>x.subject&&x.subject.trim().toLowerCase()===c.name.trim().toLowerCase());
       const w=100/ln;
       const tm=spanTime({start:c.start,end});
       html+=`<div class="blk ${conflict?'conflict':''}" data-id="${c.id}" title="${esc(c.name)}"
-        style="top:${(c.start-1)*68}px;height:${(end-c.start+1)*68-1}px;left:calc(${lane*w}% + 1px);width:calc(${w}% - 2px);background:${c.color}">
+        style="top:${(c.start-1)*68}px;height:${(end-c.start+1)*68-1}px;left:calc(${lane*w}% + 1px);width:calc(${w}% - 2px);background:${c.color};color:${textOn(c.color)}">
         <b class="n">${esc(c.name)}${c.code?` (${esc(c.code)})`:''}</b>
         ${tm?`<div class="tm">🕒 ${tm}</div>`:''}
+        ${bex.map(x=>`<div class="exm" title="${esc(x.topic)}">📝 ${esc(x.type)}</div>`).join('')}
         ${c.group?`<div><b>Nhóm:</b> ${esc(c.group)}</div>`:''}
         ${c.room?`<div><b>Phòng:</b> ${esc(c.room)}</div>`:''}
         ${c.teacher?`<div><b>GV:</b> ${esc(c.teacher)}</div>`:''}
@@ -441,6 +496,7 @@ function renderSingle(){
   root.innerHTML=html;
   root.querySelectorAll('.cell').forEach(c=>c.onclick=()=>openClass(null,+c.dataset.day,+c.dataset.p));
   root.querySelectorAll('.blk').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openClass(b.dataset.id)});
+  root.querySelectorAll('.dayh').forEach(h=>h.onclick=()=>openExam(h.dataset.date));
   $('printTitle').textContent=`Thời khóa biểu - ${p.name} (${curSchool().name}) - ${dmy(weekStart)} → ${dmy(addDays(weekStart,6))}`;
 }
 
@@ -485,9 +541,11 @@ function render(){
   $('jump').value=iso(weekStart);
   $('single').style.display=mode==='single'?'':'none';
   $('compare').style.display=mode==='compare'?'':'none';
+  $('examView').style.display=mode==='exams'?'':'none';
   $('bAddClass').style.display=mode==='single'?'':'none';
-  $('bMode').textContent=mode==='single'?'👥 So sánh / tìm tiết trống chung':'📅 Quay lại xem từng người';
-  mode==='single'?renderSingle():renderCompare();
+  $('bMode').textContent=mode==='compare'?'📅 Quay lại xem từng người':'👥 So sánh / tìm tiết trống chung';
+  $('bExams').textContent=mode==='exams'?'📅 Quay lại thời khóa biểu':'📝 Lịch kiểm tra';
+  mode==='single'?renderSingle():mode==='compare'?renderCompare():renderExams();
 }
 
 /* ---------- Modal môn học ---------- */
@@ -499,6 +557,7 @@ function fillSelects(){
     s.onclick=()=>{pickedColor=c;paintColors()};
     $('fColors').appendChild(s);
   });
+  $('fColorCustom').oninput=e=>{pickedColor=e.target.value;paintColors()};
 }
 function fillPeriodSelects(){
   const sc=curSchool();
@@ -506,7 +565,8 @@ function fillPeriodSelects(){
   $('fStart').innerHTML=opts;$('fEnd').innerHTML=opts;
 }
 function paintColors(){
-  [...$('fColors').children].forEach((s,i)=>s.classList.toggle('sel',COLORS[i]===pickedColor));
+  [...$('fColors').children].forEach((s,i)=>s.classList.toggle('sel',COLORS[i].toLowerCase()===String(pickedColor).toLowerCase()));
+  $('fColorCustom').value=/^#[0-9a-f]{6}$/i.test(pickedColor)?pickedColor:'#cfe0fb';
 }
 function openClass(id,day,start){
   const p=person(curId);if(!p)return;
@@ -638,6 +698,92 @@ $('scDel').onclick=()=>{
   save();closeModals();fixSelection();render();
 };
 
+/* ---------- Lịch kiểm tra ---------- */
+const EXAM_TYPES=['Kiểm tra 15 phút','Kiểm tra 45 phút','Giữa kì','Cuối kì','Thực hành','Báo cáo / thuyết trình','Khác'];
+const examsOf=p=>p.exams||(p.exams=[]);
+const examsOnDate=(p,d)=>examsOf(p).filter(x=>x.date===d);
+const fmtDate=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const weekdayName=s=>{const w=new Date(s+'T00:00:00').getDay();return w===0?'Chủ nhật':'Thứ '+(w+1)};
+let examEditId=null;
+
+function examLine(x){
+  return `<b>${esc(x.type)}</b>${x.subject?` · ${esc(x.subject)}`:''}${x.at?` · ${esc(x.at)}`:''}`+
+    (x.topic?`<div class="muted" style="white-space:pre-wrap">${esc(x.topic)}</div>`:'');
+}
+function openExam(dateIso,id){
+  const p=person(curId);
+  if(!p){alert('Hãy chọn một người trước.');return}
+  $('xType').innerHTML=EXAM_TYPES.map(t=>`<option>${t}</option>`).join('');
+  $('xSubjects').innerHTML=[...new Set(p.classes.map(c=>c.name))].map(n=>`<option value="${esc(n)}">`).join('');
+  $('xDate').value=dateIso||iso(new Date());
+  fillExamForm(id?examsOf(p).find(x=>x.id===id):null);
+  drawExamList();
+  $('mExam').classList.add('open');
+}
+function fillExamForm(x){
+  examEditId=x?x.id:null;
+  if(x)$('xDate').value=x.date;
+  if(x&&![...$('xType').options].some(o=>o.value===x.type)){const o=document.createElement('option');o.textContent=x.type;$('xType').appendChild(o)}
+  $('xType').value=x?x.type:EXAM_TYPES[0];
+  $('xSubject').value=x?x.subject:'';
+  $('xAt').value=x?x.at:'';
+  $('xTopic').value=x?x.topic:'';
+  $('xSave').textContent=x?'Cập nhật':'Lưu lịch kiểm tra';
+}
+function drawExamList(){
+  const p=person(curId);if(!p)return;
+  const d=$('xDate').value;
+  $('xDay').textContent=d?`(${weekdayName(d)}, ${fmtDate(d)})`:'';
+  const list=d?examsOnDate(p,d):[];
+  const box=$('xList');
+  box.innerHTML=list.length?list.map(x=>`<div class="exi"><div>${examLine(x)}</div><div class="exa"><button class="light" data-ed="${x.id}">Sửa</button><button class="danger" data-del="${x.id}">Xóa</button></div></div>`).join('')
+    :'<p class="muted">Chưa có bài kiểm tra nào trong ngày này.</p>';
+  box.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>fillExamForm(examsOf(p).find(x=>x.id===b.dataset.ed)));
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Xóa bài kiểm tra này?'))return;
+    p.exams=examsOf(p).filter(x=>x.id!==b.dataset.del);
+    if(examEditId===b.dataset.del)fillExamForm(null);
+    save();drawExamList();render();
+  });
+}
+$('xDate').onchange=drawExamList;
+$('xClear').onclick=()=>fillExamForm(null);
+$('xSave').onclick=()=>{
+  const p=person(curId);if(!p)return;
+  const date=$('xDate').value;
+  if(!date){alert('Vui lòng chọn ngày');return}
+  const data={date,type:$('xType').value,subject:$('xSubject').value.trim(),at:$('xAt').value.trim(),topic:$('xTopic').value.trim()};
+  if(examEditId){Object.assign(examsOf(p).find(x=>x.id===examEditId),data)}
+  else examsOf(p).push({id:uid(),...data});
+  save();fillExamForm(null);drawExamList();render();
+};
+$('exType').innerHTML='<option value="">Tất cả loại</option>'+EXAM_TYPES.map(t=>`<option>${t}</option>`).join('');
+$('exType').onchange=()=>renderExams();
+$('exWhen').onchange=()=>renderExams();
+$('exAdd').onclick=()=>openExam(iso(new Date()));
+
+function renderExams(){
+  const p=person(curId);
+  const box=$('exList');
+  if(!p){box.innerHTML='<p class="muted">Chưa có ai trong trường này.</p>';$('exCount').textContent='';return}
+  const t=$('exType').value,w=$('exWhen').value,today=iso(new Date());
+  const list=examsOf(p).filter(x=>(!t||x.type===t)&&(w==='all'||(w==='past'?x.date<today:x.date>=today)));
+  $('exCount').textContent=`${list.length} bài kiểm tra · ${p.name}`;
+  if(!list.length){box.innerHTML='<p class="muted">Không có bài kiểm tra nào phù hợp bộ lọc. Bấm “Thêm lịch kiểm tra” hoặc bấm vào ngày trong thời khóa biểu để thêm.</p>';return}
+  const groups={};
+  list.forEach(x=>(groups[x.date]=groups[x.date]||[]).push(x));
+  let days=Object.keys(groups).sort();
+  if(w==='past')days.reverse();
+  box.innerHTML=days.map(d=>{
+    const diff=Math.round((new Date(d+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
+    const when=diff===0?'Hôm nay':diff>0?`Còn ${diff} ngày`:`Đã qua ${-diff} ngày`;
+    return `<div class="exday"><div class="exh"><b>${weekdayName(d)}, ${fmtDate(d)}</b><span class="chip">${when}</span><button class="light" data-go="${d}">Xem tuần này</button></div>`+
+      groups[d].map(x=>`<div class="exi click" data-open="${d}|${x.id}"><div>${examLine(x)}</div></div>`).join('')+'</div>';
+  }).join('');
+  box.querySelectorAll('[data-open]').forEach(e=>e.onclick=()=>{const [d,id]=e.dataset.open.split('|');openExam(d,id)});
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();weekStart=mondayOf(new Date(b.dataset.go+'T00:00:00'));mode='single';render()});
+}
+
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('mousedown',e=>{if(e.target===m)closeModals()}));
@@ -650,7 +796,8 @@ $('today').onclick=()=>{weekStart=mondayOf(new Date());render()};
 $('jump').onchange=e=>{if(e.target.value){weekStart=mondayOf(new Date(e.target.value+'T00:00:00'));render()}};
 $('bAddClass').onclick=()=>openClass(null,2,1);
 $('bAddPerson').onclick=()=>openPerson(null);
-$('bMode').onclick=()=>{mode=mode==='single'?'compare':'single';render()};
+$('bMode').onclick=()=>{mode=mode==='compare'?'single':'compare';render()};
+$('bExams').onclick=()=>{mode=mode==='exams'?'single':'exams';render()};
 $('bPrint').onclick=()=>window.print();
 
 $('bExport').onclick=()=>{
@@ -678,6 +825,7 @@ $('file').onchange=e=>{
       const fallback=inSchools.length?inSchools[0].id:null;
       const incoming=d.people.map(p=>({id:uid(),name:String(p.name||'Không tên'),
         schoolId:idMap[p.schoolId]||fallback,
+        exams:(Array.isArray(p.exams)?p.exams:[]).map(x=>({id:uid(),date:String(x.date||''),type:String(x.type||'Khác'),subject:String(x.subject||''),at:String(x.at||''),topic:String(x.topic||'')})).filter(x=>x.date),
         classes:(p.classes||[]).map(c=>({id:uid(),name:String(c.name||''),code:c.code||'',group:c.group||'',room:c.room||'',
           teacher:c.teacher||'',day:+c.day||2,start:+c.start||1,end:+c.end||+c.start||1,from:c.from||'',to:c.to||'',color:c.color||COLORS[0]}))}));
       if(!incoming.length)throw 0;
