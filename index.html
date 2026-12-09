@@ -215,13 +215,20 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Trường mặc định ---------- */
 // SGU: giờ học theo sổ tay đăng ký môn học của trường (13 tiết, mỗi tiết 50 phút).
-// HCMUE: để trống giờ, hãy bấm “⚙ Giờ học” để nhập theo trường bạn.
+// HCMUE: giờ tính theo thông tin người dùng cung cấp, có thể chỉnh trong “⚙ Giờ học”.
+function hcmuePeriods(){
+  // Tiết 1 lúc 6:30, mỗi tiết 50 phút, sáng đến 11:40, chiều từ 12:30, tiết 10 lúc 15:10.
+  // Giả định nghỉ 10 phút sau tiết 3 và sau tiết 9; tiết 13-16 là ước tính nối tiếp.
+  return [['06:30','07:20'],['07:20','08:10'],['08:10','09:00'],['09:10','10:00'],['10:00','10:50'],['10:50','11:40'],
+    ['12:30','13:20'],['13:20','14:10'],['14:10','15:00'],['15:10','16:00'],['16:00','16:50'],['16:50','17:40'],
+    ['17:40','18:30'],['18:30','19:20'],['19:20','20:10'],['20:10','21:00']].map(([s,e])=>({s,e}));
+}
 function defaultSchools(){
   const sgu=[['07:00','07:50'],['07:50','08:40'],['09:00','09:50'],['09:50','10:40'],['10:40','11:30'],
     ['13:00','13:50'],['13:50','14:40'],['15:00','15:50'],['15:50','16:40'],['16:40','17:30'],
     ['17:40','18:30'],['18:30','19:20'],['19:20','20:10']].map(([s,e])=>({s,e}));
   return [
-    {id:'hcmue',name:'HCMUE',periods:Array.from({length:16},()=>({s:'',e:''}))},
+    {id:'hcmue',name:'HCMUE',periods:hcmuePeriods()},
     {id:'sgu',name:'SGU',periods:sgu}
   ];
 }
@@ -265,6 +272,11 @@ function normalize(d){
   if(!Array.isArray(d.schools)||!d.schools.length)d.schools=defaultSchools();
   d.schools.forEach(s=>{
     if(!Array.isArray(s.periods)||!s.periods.length)s.periods=Array.from({length:12},()=>({s:'',e:''}));
+    // HCMUE đã lưu trước đó với giờ trống thì tự điền giờ mặc định
+    if(s.id==='hcmue'&&s.periods.every(p=>!p.s&&!p.e)){
+      const h=hcmuePeriods();
+      s.periods=s.periods.map((p,i)=>h[i]?{...h[i]}:p);
+    }
   });
   d.people.forEach(p=>{
     if(!d.schools.some(s=>s.id===p.schoolId))p.schoolId=d.schools[0].id;
