@@ -27,18 +27,20 @@ main{padding:16px 20px;max-width:1500px;margin:auto}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tab{padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;user-select:none}
 .tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tab.school{border-radius:6px;font-weight:600}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .toolbar .sp{flex:1}
 .weeklabel{font-weight:600;min-width:210px;text-align:center}
 input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
 input[type=checkbox]{width:auto}
 /* grid */
-.tt{display:grid;grid-template-columns:90px repeat(7,minmax(130px,1fr));border:1px solid var(--line);background:#fff;overflow-x:auto;min-width:0}
+.tt{display:grid;grid-template-columns:96px repeat(7,minmax(130px,1fr));border:1px solid var(--line);background:#fff;min-width:0}
 .wrap{overflow-x:auto}
 .tt .h{background:var(--primary);color:#fff;text-align:center;padding:9px 4px;font-weight:600;border-right:1px solid rgba(255,255,255,.25);line-height:1.35}
 .tt .h small{display:block;font-weight:400;opacity:.9}
 .tt .h.today{background:#c2410c}
-.tt .pl{background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;height:var(--row);border-bottom:1px solid rgba(255,255,255,.25);font-weight:600}
+.tt .pl{background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:var(--row);border-bottom:1px solid rgba(255,255,255,.25);font-weight:600}
+.pl small,.plc small{display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px}
 .col{position:relative;border-right:1px solid var(--line)}
 .cell{height:var(--row);border-bottom:1px solid var(--line);cursor:pointer}
 .cell:hover{background:#eef5fb}
@@ -47,8 +49,10 @@ input[type=checkbox]{width:auto}
 .blk b.n{display:block;font-size:13px}
 .blk.conflict{border-color:var(--bad);border-style:dashed}
 .blk .cf{color:var(--bad);font-weight:700}
-.cmp{display:grid;grid-template-columns:90px repeat(7,minmax(110px,1fr));border:1px solid var(--line);background:#fff}
+.blk .tm{color:#374151}
+.cmp{display:grid;grid-template-columns:96px repeat(7,minmax(110px,1fr));border:1px solid var(--line);background:#fff}
 .cmp .c{min-height:58px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;font-size:12px}
+.cmp .plc{background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600}
 .cmp .free{background:var(--ok);color:var(--okt);display:flex;align-items:center;justify-content:center;font-weight:600}
 .chip{display:inline-block;background:#e5e7eb;border-radius:10px;padding:1px 7px;margin:1px;font-size:11.5px}
 .chip.x{background:#fee2e2;color:#991b1b}
@@ -62,13 +66,15 @@ input[type=checkbox]{width:auto}
 .box h2{margin:0 0 12px;font-size:17px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fg .full{grid-column:1/-1}
-.fg label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fg label,.lbl{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
 .acts{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
 .acts .l{margin-right:auto}
 .sw{display:flex;gap:6px;flex-wrap:wrap}
 .sw span{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer}
 .sw span.sel{border-color:#111}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.trow{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.trow span{font-weight:600}
 @media(max-width:700px){.fg{grid-template-columns:1fr}}
 @media print{
   header,.noprint,.tabs,.toolbar{display:none!important}
@@ -92,7 +98,8 @@ input[type=checkbox]{width:auto}
 
 <main>
   <div class="card noprint">
-    <div class="tabs" id="tabs"></div>
+    <div class="tabs" id="stabs"></div>
+    <div class="tabs" id="tabs" style="margin-top:10px"></div>
   </div>
 
   <div class="card noprint">
@@ -113,14 +120,14 @@ input[type=checkbox]{width:auto}
     <div id="single" class="wrap"></div>
     <div id="compare" style="display:none">
       <div class="noprint" style="margin-bottom:10px">
-        <b>Chọn những người cần so sánh:</b>
+        <b>Chọn những người cần so sánh (cùng trường đang chọn):</b>
         <div class="checks" id="cmpChecks" style="margin-top:6px"></div>
-        <p class="hint">Ô màu xanh = tất cả người được chọn đều rảnh tiết đó. Ô còn lại hiển thị ai đang bận.</p>
+        <p class="hint">Ô màu xanh = tất cả người được chọn đều rảnh tiết đó. Ô còn lại hiển thị ai đang bận. Chỉ so sánh được những người cùng một trường vì giờ học mỗi trường khác nhau.</p>
       </div>
       <div class="wrap" id="cmpGrid"></div>
     </div>
   </div>
-  <p class="muted noprint" style="font-size:12px">💡 Bấm vào ô trống để thêm môn nhanh, bấm vào môn để sửa/xóa. Dữ liệu tự lưu trong trình duyệt; bật “☁ Đồng bộ” để dùng chung trên nhiều thiết bị, hoặc dùng “Xuất dữ liệu” để sao lưu.</p>
+  <p class="muted noprint" style="font-size:12px">💡 Bấm vào ô trống để thêm môn nhanh, bấm vào môn để sửa/xóa. Bấm “⚙ Giờ học” để chỉnh số tiết và giờ từng tiết của trường. Bật “☁ Đồng bộ” để dùng chung trên nhiều thiết bị, hoặc dùng “Xuất dữ liệu” để sao lưu.</p>
 </main>
 
 <!-- Modal môn học -->
@@ -151,8 +158,10 @@ input[type=checkbox]{width:auto}
 <!-- Modal người -->
 <div class="modal" id="mPerson"><div class="box" style="max-width:420px">
   <h2 id="mPersonTitle">Thêm người</h2>
-  <label class="muted" style="font-size:12px">Tên</label>
+  <label class="lbl">Tên</label>
   <input id="pName" placeholder="VD: Bạn Lan">
+  <label class="lbl" style="margin-top:10px">Trường</label>
+  <select id="pSchool"></select>
   <div class="acts">
     <button class="danger l" id="pDel">Xóa người này</button>
     <button class="light" data-close>Hủy</button>
@@ -160,11 +169,27 @@ input[type=checkbox]{width:auto}
   </div>
 </div></div>
 
+<!-- Modal trường -->
+<div class="modal" id="mSchool"><div class="box" style="max-width:480px">
+  <h2 id="mSchoolTitle">Thêm trường</h2>
+  <div class="fg">
+    <div><label>Tên trường *</label><input id="scName" placeholder="VD: HCMUE"></div>
+    <div><label>Số tiết mỗi ngày</label><input type="number" id="scCount" min="1" max="20"></div>
+  </div>
+  <p class="hint" style="margin-bottom:8px">Giờ bắt đầu và kết thúc từng tiết (có thể để trống nếu chưa biết):</p>
+  <div id="scTimes"></div>
+  <div class="acts">
+    <button class="danger l" id="scDel">Xóa trường</button>
+    <button class="light" data-close>Hủy</button>
+    <button id="scSave">Lưu</button>
+  </div>
+</div></div>
+
 <!-- Modal đồng bộ -->
 <div class="modal" id="mSync"><div class="box" style="max-width:460px">
   <h2>☁ Đồng bộ giữa các thiết bị</h2>
   <div id="sOff" class="hint" style="display:none;color:#b91c1c;margin-bottom:8px">Chưa cấu hình Firebase trong file index.html nên chưa thể đồng bộ.</div>
-  <label class="muted" style="font-size:12px">Mã đồng bộ (tối thiểu 8 ký tự, hãy đặt khó đoán)</label>
+  <label class="lbl">Mã đồng bộ (tối thiểu 8 ký tự, hãy đặt khó đoán)</label>
   <input id="sCode" placeholder="VD: tkb-an-2027-x7k2" autocomplete="off">
   <p class="hint">Nhập cùng một mã trên mọi thiết bị (laptop, điện thoại…) thì dữ liệu sẽ tự đồng bộ. Ai biết mã này đều xem và sửa được, nên đừng chia sẻ công khai.</p>
   <div id="sInfo" class="hint"></div>
@@ -182,12 +207,24 @@ const KEY='tkb_data_v1';
 let cloudPush=null;
 const DAYS=[2,3,4,5,6,7,8];
 const DAYNAME=d=>d===8?'Chủ nhật':'Thứ '+d;
-const PERIODS=10;
 const COLORS=['#cfe0fb','#d5f2dc','#fde7c3','#f9d3dd','#e3d6f7','#cdeef0','#fbf0b8','#e2e5ea'];
 
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
+
+/* ---------- Trường mặc định ---------- */
+// SGU: giờ học theo sổ tay đăng ký môn học của trường (13 tiết, mỗi tiết 50 phút).
+// HCMUE: để trống giờ, hãy bấm “⚙ Giờ học” để nhập theo trường bạn.
+function defaultSchools(){
+  const sgu=[['07:00','07:50'],['07:50','08:40'],['09:00','09:50'],['09:50','10:40'],['10:40','11:30'],
+    ['13:00','13:50'],['13:50','14:40'],['15:00','15:50'],['15:50','16:40'],['16:40','17:30'],
+    ['17:40','18:30'],['18:30','19:20'],['19:20','20:10']].map(([s,e])=>({s,e}));
+  return [
+    {id:'hcmue',name:'HCMUE',periods:Array.from({length:16},()=>({s:'',e:''}))},
+    {id:'sgu',name:'SGU',periods:sgu}
+  ];
+}
 
 /* ---------- Dữ liệu ban đầu (từ 2 ảnh bạn gửi) ---------- */
 function C(name,code,group,room,teacher,day,start,end,color){
@@ -195,8 +232,9 @@ function C(name,code,group,room,teacher,day,start,end,color){
 }
 function seed(){
   return {
+    schools:defaultSchools(),
     people:[
-      {id:uid(),name:'Tôi (HK hiện tại)',classes:[
+      {id:uid(),name:'Tôi (HK hiện tại)',schoolId:'hcmue',classes:[
         C('Nghe - Nói 2','813405','02','1.C104-Phòng học cơ sở 1','Đặng Vũ Minh Thư',2,1,3,COLORS[0]),
         C('Quản lý HCNN & quản lý ngành GD-ĐT (trường trung học)','863412','03','C.E403-Phòng học Cơ sở Chính','Hoàng Mạnh Khương',2,6,8,COLORS[3]),
 
@@ -216,34 +254,62 @@ function seed(){
         C('Hình thái - Cú pháp học','813301','07','1.C302-Phòng học Cơ sở 1','Mai Hoàng Việt',6,1,3,COLORS[7]),
         C('Đọc - Viết 2','813409','10','1.C303-Phòng học Cơ sở 1','Nguyễn Thị Hoàng Lan',6,6,8,COLORS[4]),
       ]},
-      {id:uid(),name:'TKB mẫu trống (tuần 18/01/2027)',classes:[]}
+      {id:uid(),name:'TKB mẫu trống (tuần 18/01/2027)',schoolId:'hcmue',classes:[]}
     ]
   };
 }
 
-let db=load();
-let curId=db.people[0]?.id;
-let weekStart=mondayOf(new Date());
-let mode='single';
-let cmpSel=new Set(db.people.map(p=>p.id));
-let editing=null; // {personId, classId|null}
-let editingPerson=null;
-let pickedColor=COLORS[0];
-
+/* ---------- Trạng thái ---------- */
+function normalize(d){
+  if(!Array.isArray(d.people))d.people=[];
+  if(!Array.isArray(d.schools)||!d.schools.length)d.schools=defaultSchools();
+  d.schools.forEach(s=>{
+    if(!Array.isArray(s.periods)||!s.periods.length)s.periods=Array.from({length:12},()=>({s:'',e:''}));
+  });
+  d.people.forEach(p=>{
+    if(!d.schools.some(s=>s.id===p.schoolId))p.schoolId=d.schools[0].id;
+    if(!Array.isArray(p.classes))p.classes=[];
+  });
+  return d;
+}
 function load(){
-  try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.people)&&d.people.length)return d;}}catch(e){}
+  try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.people)&&d.people.length)return normalize(d);}}catch(e){}
   return seed();
 }
+let db=load();
+let curSchoolId=(db.people[0]&&db.people[0].schoolId)||db.schools[0].id;
+let curId=null;
+let weekStart=mondayOf(new Date());
+let mode='single';
+let cmpSel=new Set();
+let editing=null;
+let editingPerson=null;
+let editingSchool=null;
+let scDraft=[];
+let pickedColor=COLORS[0];
+
+const school=id=>db.schools.find(s=>s.id===id);
+const curSchool=()=>school(curSchoolId)||db.schools[0];
+const peopleOfSchool=()=>db.people.filter(p=>p.schoolId===curSchoolId);
+const person=id=>db.people.find(p=>p.id===id);
+const N=()=>curSchool().periods.length;
+
+function fixSelection(){
+  if(!school(curSchoolId))curSchoolId=db.schools[0].id;
+  const list=peopleOfSchool();
+  if(!list.some(p=>p.id===curId))curId=list[0]?list[0].id:null;
+  cmpSel=new Set(list.map(p=>p.id));
+}
+fixSelection();
+
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 function save(){db.updatedAt=Date.now();saveLocal();if(cloudPush)cloudPush()}
 function applyRemote(obj){
-  db={people:obj.people,updatedAt:obj.updatedAt};
-  if(!person(curId))curId=db.people[0].id;
-  cmpSel=new Set(db.people.map(p=>p.id));
-  saveLocal();render();
+  db=normalize({schools:obj.schools,people:obj.people||[],updatedAt:obj.updatedAt});
+  fixSelection();saveLocal();render();
 }
 
-/* ---------- Tiện ích ngày ---------- */
+/* ---------- Tiện ích ngày & giờ ---------- */
 function mondayOf(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const pad=n=>String(n).padStart(2,'0');
@@ -256,14 +322,39 @@ function visibleInWeek(c){
   if(c.to && c.to<mon) return false;
   return true;
 }
-const person=id=>db.people.find(p=>p.id===id);
 const classesOf=(p)=>p.classes.filter(visibleInWeek);
 const overlap=(a,b)=>a.day===b.day&&a.start<=b.end&&b.start<=a.end;
+function timeOf(i){
+  const p=curSchool().periods[i-1];
+  if(!p||!p.s)return '';
+  return p.e?`${p.s}–${p.e}`:p.s;
+}
+function periodLabel(i){const t=timeOf(i);return `Tiết ${i}`+(t?`<small>${t}</small>`:'')}
+function spanTime(c){
+  const sc=curSchool(),a=sc.periods[c.start-1],b=sc.periods[c.end-1];
+  return a&&a.s&&b&&b.e?`${a.s}–${b.e}`:'';
+}
 
 /* ---------- Vẽ giao diện ---------- */
 function renderTabs(){
+  const st=$('stabs');st.innerHTML='';
+  db.schools.forEach(s=>{
+    const e=document.createElement('div');
+    e.className='tab school'+(s.id===curSchoolId?' active':'');
+    e.textContent='🏫 '+s.name;
+    e.onclick=()=>{curSchoolId=s.id;fixSelection();render()};
+    st.appendChild(e);
+  });
+  const add=document.createElement('button');add.className='light';add.textContent='➕ Thêm trường';
+  add.onclick=()=>openSchool(null);st.appendChild(add);
+  const cfg=document.createElement('button');cfg.className='light';cfg.textContent='⚙ Giờ học';
+  cfg.title='Chỉnh số tiết và giờ từng tiết của trường đang chọn';
+  cfg.onclick=()=>openSchool(curSchoolId);st.appendChild(cfg);
+
   const t=$('tabs');t.innerHTML='';
-  db.people.forEach(p=>{
+  const list=peopleOfSchool();
+  if(!list.length){t.innerHTML='<span class="muted">Chưa có ai trong trường này. Bấm “Thêm người” ở trên.</span>'}
+  list.forEach(p=>{
     const e=document.createElement('div');
     e.className='tab'+(p.id===curId?' active':'');
     e.textContent=p.name;
@@ -279,7 +370,6 @@ function renderTabs(){
 }
 
 function layoutDay(list){
-  // chia làn cho các môn trùng giờ
   const items=list.slice().sort((a,b)=>a.start-b.start||b.end-a.end);
   const res=[];let cluster=[],clusterEnd=0;
   const flush=()=>{
@@ -302,28 +392,31 @@ function layoutDay(list){
 function renderSingle(){
   const p=person(curId);
   const root=$('single');
-  if(!p){root.innerHTML='<p class="muted">Chưa có ai. Hãy bấm “Thêm người”.</p>';return}
-  const list=classesOf(p);
+  if(!p){root.innerHTML='<p class="muted">Chưa có ai trong trường này. Hãy bấm “Thêm người”.</p>';$('printTitle').textContent='';return}
+  const n=N();
+  const list=classesOf(p).filter(c=>c.start<=n);
   const todayIso=iso(new Date());
   let html='<div class="tt"><div class="h">Tiết</div>';
   DAYS.forEach((d,i)=>{
     const dt=addDays(weekStart,i);
     html+=`<div class="h ${iso(dt)===todayIso?'today':''}">${DAYNAME(d)}<small>${dmy(dt)}</small></div>`;
   });
-  // Cột tiết + 7 cột ngày: dùng từng cột dọc
-  html+=`<div>`;
-  for(let i=1;i<=PERIODS;i++)html+=`<div class="pl">Tiết ${i}</div>`;
+  html+='<div>';
+  for(let i=1;i<=n;i++)html+=`<div class="pl">${periodLabel(i)}</div>`;
   html+='</div>';
   DAYS.forEach(d=>{
     html+=`<div class="col" data-day="${d}">`;
-    for(let i=1;i<=PERIODS;i++)html+=`<div class="cell" data-day="${d}" data-p="${i}"></div>`;
+    for(let i=1;i<=n;i++)html+=`<div class="cell" data-day="${d}" data-p="${i}"></div>`;
     const laid=layoutDay(list.filter(c=>c.day===d));
-    laid.forEach(({c,lane,n})=>{
+    laid.forEach(({c,lane,n:ln})=>{
+      const end=Math.min(c.end,n);
       const conflict=list.some(o=>o!==c&&overlap(o,c));
-      const w=100/n;
+      const w=100/ln;
+      const tm=spanTime({start:c.start,end});
       html+=`<div class="blk ${conflict?'conflict':''}" data-id="${c.id}" title="${esc(c.name)}"
-        style="top:${(c.start-1)*68}px;height:${(c.end-c.start+1)*68-1}px;left:calc(${lane*w}% + 1px);width:calc(${w}% - 2px);background:${c.color}">
+        style="top:${(c.start-1)*68}px;height:${(end-c.start+1)*68-1}px;left:calc(${lane*w}% + 1px);width:calc(${w}% - 2px);background:${c.color}">
         <b class="n">${esc(c.name)}${c.code?` (${esc(c.code)})`:''}</b>
+        ${tm?`<div class="tm">🕒 ${tm}</div>`:''}
         ${c.group?`<div><b>Nhóm:</b> ${esc(c.group)}</div>`:''}
         ${c.room?`<div><b>Phòng:</b> ${esc(c.room)}</div>`:''}
         ${c.teacher?`<div><b>GV:</b> ${esc(c.teacher)}</div>`:''}
@@ -334,37 +427,31 @@ function renderSingle(){
   });
   html+='</div>';
   root.innerHTML=html;
-  // sắp xếp lại grid: cột tiết đặt ở đầu
-  const tt=root.querySelector('.tt');
-  const kids=[...tt.children];
-  const headers=kids.slice(0,8);
-  const rest=kids.slice(8);
-  tt.innerHTML='';
-  headers.forEach(h=>tt.appendChild(h));
-  rest.forEach(h=>tt.appendChild(h));
   root.querySelectorAll('.cell').forEach(c=>c.onclick=()=>openClass(null,+c.dataset.day,+c.dataset.p));
   root.querySelectorAll('.blk').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openClass(b.dataset.id)});
-  $('printTitle').textContent=`Thời khóa biểu - ${p.name} (${dmy(weekStart)} → ${dmy(addDays(weekStart,6))})`;
+  $('printTitle').textContent=`Thời khóa biểu - ${p.name} (${curSchool().name}) - ${dmy(weekStart)} → ${dmy(addDays(weekStart,6))}`;
 }
 
 function renderCompare(){
   const wrap=$('cmpChecks');wrap.innerHTML='';
-  db.people.forEach(p=>{
+  const people=peopleOfSchool();
+  people.forEach(p=>{
     const l=document.createElement('label');
     l.innerHTML=`<input type="checkbox" ${cmpSel.has(p.id)?'checked':''}> ${esc(p.name)}`;
     l.querySelector('input').onchange=e=>{e.target.checked?cmpSel.add(p.id):cmpSel.delete(p.id);renderCompare()};
     wrap.appendChild(l);
   });
-  const sel=db.people.filter(p=>cmpSel.has(p.id));
+  const sel=people.filter(p=>cmpSel.has(p.id));
   const todayIso=iso(new Date());
-  let html='<div class="cmp"><div class="h" style="background:#14527f;color:#fff;padding:9px;text-align:center;font-weight:600">Tiết</div>';
+  const n=N();
+  let html='<div class="cmp"><div class="c plc" style="min-height:0;padding:9px">Tiết</div>';
   DAYS.forEach((d,i)=>{
     const dt=addDays(weekStart,i);
-    html+=`<div class="h" style="background:${iso(dt)===todayIso?'#c2410c':'#14527f'};color:#fff;padding:9px;text-align:center;font-weight:600">${DAYNAME(d)}<br><small style="font-weight:400">${dmy(dt)}</small></div>`;
+    html+=`<div class="plc c" style="min-height:0;padding:9px;${iso(dt)===todayIso?'background:#c2410c':''}">${DAYNAME(d)}<small>${dmy(dt)}</small></div>`;
   });
   const cls=sel.map(p=>({p,list:classesOf(p)}));
-  for(let t=1;t<=PERIODS;t++){
-    html+=`<div class="c" style="background:#14527f;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600">Tiết ${t}</div>`;
+  for(let t=1;t<=n;t++){
+    html+=`<div class="c plc">${periodLabel(t)}</div>`;
     DAYS.forEach(d=>{
       const busy=[];
       cls.forEach(({p,list})=>{
@@ -394,8 +481,6 @@ function render(){
 /* ---------- Modal môn học ---------- */
 function fillSelects(){
   $('fDay').innerHTML=DAYS.map(d=>`<option value="${d}">${DAYNAME(d)}</option>`).join('');
-  const opts=Array.from({length:PERIODS},(_,i)=>`<option value="${i+1}">Tiết ${i+1}</option>`).join('');
-  $('fStart').innerHTML=opts;$('fEnd').innerHTML=opts;
   $('fColors').innerHTML='';
   COLORS.forEach(c=>{
     const s=document.createElement('span');s.style.background=c;
@@ -403,11 +488,18 @@ function fillSelects(){
     $('fColors').appendChild(s);
   });
 }
+function fillPeriodSelects(){
+  const sc=curSchool();
+  const opts=sc.periods.map((p,i)=>`<option value="${i+1}">Tiết ${i+1}${p.s?` (${p.s}${p.e?'–'+p.e:''})`:''}</option>`).join('');
+  $('fStart').innerHTML=opts;$('fEnd').innerHTML=opts;
+}
 function paintColors(){
   [...$('fColors').children].forEach((s,i)=>s.classList.toggle('sel',COLORS[i]===pickedColor));
 }
 function openClass(id,day,start){
   const p=person(curId);if(!p)return;
+  fillPeriodSelects();
+  const n=N();
   let c=id?p.classes.find(x=>x.id===id):null;
   editing={personId:p.id,classId:c?c.id:null};
   $('mClassTitle').textContent=c?'Sửa môn học':'Thêm môn học';
@@ -415,8 +507,8 @@ function openClass(id,day,start){
   $('fName').value=c?.name||'';$('fCode').value=c?.code||'';$('fGroup').value=c?.group||'';
   $('fRoom').value=c?.room||'';$('fTeacher').value=c?.teacher||'';
   $('fDay').value=c?.day||day||2;
-  $('fStart').value=c?.start||start||1;
-  $('fEnd').value=c?.end||start||1;
+  $('fStart').value=Math.min(c?.start||start||1,n);
+  $('fEnd').value=Math.min(c?.end||start||1,n);
   $('fFrom').value=c?.from||'';$('fTo').value=c?.to||'';
   pickedColor=c?.color||COLORS[(p.classes.length)%COLORS.length];paintColors();
   $('mClass').classList.add('open');
@@ -449,6 +541,8 @@ function openPerson(id){
   const p=id?person(id):null;
   $('mPersonTitle').textContent=p?'Sửa người':'Thêm người';
   $('pName').value=p?.name||'';
+  $('pSchool').innerHTML=db.schools.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  $('pSchool').value=p?p.schoolId:curSchoolId;
   $('pDel').style.display=p?'':'none';
   $('mPerson').classList.add('open');
   setTimeout(()=>$('pName').focus(),50);
@@ -456,18 +550,80 @@ function openPerson(id){
 $('pSave').onclick=()=>{
   const name=$('pName').value.trim();
   if(!name){alert('Vui lòng nhập tên');return}
-  if(editingPerson)person(editingPerson).name=name;
-  else{const p={id:uid(),name,classes:[]};db.people.push(p);curId=p.id;cmpSel.add(p.id)}
-  save();closeModals();render();
+  const sid=$('pSchool').value;
+  if(editingPerson){
+    const p=person(editingPerson);p.name=name;
+    if(p.schoolId!==sid){p.schoolId=sid;curSchoolId=sid;}
+  }else{
+    const p={id:uid(),name,schoolId:sid,classes:[]};
+    db.people.push(p);curSchoolId=sid;curId=p.id;
+  }
+  save();closeModals();fixSelection();
+  if(!editingPerson){const l=peopleOfSchool();curId=l[l.length-1].id}
+  render();
 };
 $('pName').addEventListener('keydown',e=>{if(e.key==='Enter')$('pSave').click()});
 $('pDel').onclick=()=>{
-  if(db.people.length<=1){alert('Phải giữ lại ít nhất một người.');return}
   const p=person(editingPerson);
+  if(db.people.length<=1){alert('Phải giữ lại ít nhất một người.');return}
   if(!confirm(`Xóa “${p.name}” cùng toàn bộ môn học của người này?`))return;
   db.people=db.people.filter(x=>x.id!==p.id);
-  cmpSel.delete(p.id);curId=db.people[0].id;
-  save();closeModals();render();
+  save();closeModals();fixSelection();render();
+};
+
+/* ---------- Modal trường ---------- */
+function readTimes(){
+  document.querySelectorAll('#scTimes .trow').forEach((r,i)=>{
+    if(scDraft[i]){scDraft[i].s=r.children[1].value;scDraft[i].e=r.children[2].value}
+  });
+}
+function drawTimes(){
+  $('scTimes').innerHTML=scDraft.map((p,i)=>
+    `<div class="trow"><span>Tiết ${i+1}</span><input type="time" value="${esc(p.s)}"><input type="time" value="${esc(p.e)}"></div>`
+  ).join('');
+}
+function openSchool(id){
+  editingSchool=id||null;
+  const s=id?school(id):null;
+  $('mSchoolTitle').textContent=s?'Sửa trường & giờ học':'Thêm trường';
+  $('scName').value=s?s.name:'';
+  scDraft=s?s.periods.map(p=>({s:p.s||'',e:p.e||''})):Array.from({length:12},()=>({s:'',e:''}));
+  $('scCount').value=scDraft.length;
+  $('scDel').style.display=s&&db.schools.length>1?'':'none';
+  drawTimes();
+  $('mSchool').classList.add('open');
+  setTimeout(()=>$('scName').focus(),50);
+}
+$('scCount').onchange=()=>{
+  readTimes();
+  const n=Math.max(1,Math.min(20,+$('scCount').value||1));
+  $('scCount').value=n;
+  while(scDraft.length<n)scDraft.push({s:'',e:''});
+  scDraft.length=n;
+  drawTimes();
+};
+$('scSave').onclick=()=>{
+  const name=$('scName').value.trim();
+  if(!name){alert('Vui lòng nhập tên trường');$('scName').focus();return}
+  readTimes();
+  const periods=scDraft.map(p=>({s:p.s||'',e:p.e||''}));
+  if(editingSchool){
+    const s=school(editingSchool);s.name=name;s.periods=periods;
+  }else{
+    const s={id:uid(),name,periods};
+    db.schools.push(s);curSchoolId=s.id;
+  }
+  save();closeModals();fixSelection();render();
+};
+$('scDel').onclick=()=>{
+  const s=school(editingSchool);
+  if(db.schools.length<=1){alert('Phải giữ lại ít nhất một trường.');return}
+  const cnt=db.people.filter(p=>p.schoolId===s.id).length;
+  if(!confirm(`Xóa trường “${s.name}”${cnt?` cùng ${cnt} thời khóa biểu bên trong`:''}?`))return;
+  db.people=db.people.filter(p=>p.schoolId!==s.id);
+  db.schools=db.schools.filter(x=>x.id!==s.id);
+  curSchoolId=db.schools[0].id;
+  save();closeModals();fixSelection();render();
 };
 
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
@@ -499,13 +655,30 @@ $('file').onchange=e=>{
     try{
       const d=JSON.parse(r.result);
       if(!d||!Array.isArray(d.people))throw 0;
-      const replace=confirm('Bấm OK để THAY THẾ toàn bộ dữ liệu hiện tại.\nBấm Hủy để THÊM những người trong file vào dữ liệu hiện có.');
+      const replace=confirm('Bấm OK để THAY THẾ toàn bộ dữ liệu hiện tại.\nBấm Hủy để THÊM những gì trong file vào dữ liệu hiện có.');
+      const idMap={};
+      const inSchools=(Array.isArray(d.schools)?d.schools:[]).map(s=>{
+        const id=uid();idMap[s.id]=id;
+        const per=(Array.isArray(s.periods)&&s.periods.length?s.periods:Array.from({length:12},()=>({}))).slice(0,20)
+          .map(p=>({s:String(p.s||''),e:String(p.e||'')}));
+        return {id,name:String(s.name||'Trường'),periods:per};
+      });
+      const fallback=inSchools.length?inSchools[0].id:null;
       const incoming=d.people.map(p=>({id:uid(),name:String(p.name||'Không tên'),
+        schoolId:idMap[p.schoolId]||fallback,
         classes:(p.classes||[]).map(c=>({id:uid(),name:String(c.name||''),code:c.code||'',group:c.group||'',room:c.room||'',
           teacher:c.teacher||'',day:+c.day||2,start:+c.start||1,end:+c.end||+c.start||1,from:c.from||'',to:c.to||'',color:c.color||COLORS[0]}))}));
       if(!incoming.length)throw 0;
-      db=replace?{people:incoming}:{people:db.people.concat(incoming)};
-      curId=db.people[0].id;cmpSel=new Set(db.people.map(p=>p.id));
+      if(replace){
+        db=normalize({schools:inSchools,people:incoming});
+      }else{
+        const target=curSchoolId;
+        incoming.forEach(p=>{if(!p.schoolId)p.schoolId=target});
+        db=normalize({schools:db.schools.concat(inSchools),people:db.people.concat(incoming)});
+      }
+      curSchoolId=incoming[0].schoolId||db.schools[0].id;
+      curId=incoming[0].id;
+      fixSelection();
       save();render();
     }catch(err){alert('File không hợp lệ.')}
     e.target.value='';
@@ -522,7 +695,7 @@ render();
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-/* ===== DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO ĐÂY ===== */
+/* ===== CẤU HÌNH FIREBASE ===== */
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyCuKNiqFhpjT8WWYvKuN6fpFmViLEZqtnI",
   authDomain:"thoikhoabieu-98586.firebaseapp.com",
@@ -531,7 +704,7 @@ const FIREBASE_CONFIG={
   messagingSenderId:"785153190593",
   appId:"1:785153190593:web:60e4ec8cd77af97a9e0240"
 };
-/* ================================================= */
+/* ============================= */
 
 const CODEKEY='tkb_sync_code';
 const configured=!String(FIREBASE_CONFIG.apiKey).startsWith('PASTE');
