@@ -79,6 +79,11 @@ input[type=checkbox]{width:auto}
 .rt th,.rt td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
 .rt th{background:#eef3f8}
 .rtitle{font-size:15px;margin:16px 0 4px}
+.pdfc .blk{font-size:10.5px;line-height:1.25;padding:2px 4px;border-width:1px}
+.pdfc .blk b.n{font-size:11px}
+.pdfc .tt .h{padding:5px 2px;font-size:12px}
+.pdfc .pl{font-size:11px}
+.pdfc .pl small{font-size:9.5px;margin-top:0}
 .tt .h.dayh{cursor:pointer}
 .tt .h.dayh:hover{filter:brightness(1.15)}
 .tt .h.hasex small.exb{display:inline-block;background:#fde047;color:#713f12;border-radius:10px;padding:1px 8px;margin-top:3px;font-weight:700;opacity:1}
@@ -895,11 +900,11 @@ async function downloadPdf(){
   if(mode==='compare'){alert('Hãy chuyển sang xem thời khóa biểu, tổng hợp theo kỳ hoặc lịch kiểm tra để tải PDF.');return}
   const btn=$('bPdf'),old=btn.textContent;
   btn.textContent='⏳ Đang tạo PDF…';btn.disabled=true;
-  let holder=null;
+  let wrap=null;
   try{
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
     const sc=curSchool(),n=N();
-    const rowh=Math.max(40,Math.min(70,Math.floor(700/n)));
+    const rowh=Math.max(34,Math.min(68,Math.floor(600/n)));
     let title,body,tag;
     if(mode==='range'){
       title=`Thời khóa biểu tổng hợp – ${esc(p.name)} (${esc(sc.name)})<div style="font-size:13px;font-weight:400;color:#374151">${fmtDate(rangeFrom)} → ${fmtDate(rangeTo)}</div>`;
@@ -917,10 +922,16 @@ async function downloadPdf(){
       if(ex.length)body+='<h3 class="rtitle">📝 Lịch kiểm tra trong tuần</h3>'+ex.map(x=>`<div class="exi"><div><b>${weekdayName(x.date)}, ${fmtDate(x.date)}</b> · ${examLine(x)}</div></div>`).join('');
       tag=iso(weekStart);
     }
-    holder=document.createElement('div');
-    holder.style.cssText='position:fixed;left:-20000px;top:0;width:1280px;background:#fff;padding:16px;color:#1f2937;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:14px';
+    // Vùng chứa nằm ngoài màn hình, còn phần tử được chụp thì để vị trí bình thường
+    // (nếu đặt left âm trực tiếp trên phần tử chụp, bản PDF sẽ trắng).
+    wrap=document.createElement('div');
+    wrap.style.cssText='position:fixed;left:-20000px;top:0;width:1056px;pointer-events:none';
+    const holder=document.createElement('div');
+    holder.className='pdfc';
+    holder.style.cssText='width:1056px;background:#fff;padding:16px;color:#1f2937;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:14px';
     holder.innerHTML=`<div style="font-size:20px;font-weight:700;margin-bottom:10px;color:#14527f">${title}</div>${body}`;
-    document.body.appendChild(holder);
+    wrap.appendChild(holder);
+    document.body.appendChild(wrap);
     const fname=`TKB_${sc.name}_${p.name}_${tag}`.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'.pdf';
     await html2pdf().set({
       margin:[8,8,8,8],filename:fname,image:{type:'jpeg',quality:0.96},
@@ -931,7 +942,7 @@ async function downloadPdf(){
   }catch(e){
     alert('Không tạo được PDF (cần có mạng để tải thư viện tạo PDF). Bạn có thể bấm “In” rồi chọn “Lưu dưới dạng PDF”.');
   }finally{
-    if(holder)holder.remove();
+    if(wrap)wrap.remove();
     btn.textContent=old;btn.disabled=false;
   }
 }
